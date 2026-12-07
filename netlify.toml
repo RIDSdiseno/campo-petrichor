@@ -1,7 +1,8 @@
 # FRONTEND en Netlify. En Netlify: Base directory = frontend (si subes el repositorio completo).
-# Variable obligatoria en Netlify: BACKEND_URL = dirección pública del backend en Railway (https://...up.railway.app)
+# Con BACKEND_URL (dirección del backend en Railway) se publica la versión real.
+# Sin BACKEND_URL se publica la versión de DEMOSTRACIÓN (datos de ejemplo, sin backend).
 [build]
-  command = "npm run build"
+  command = "npm run build:netlify"
   publish = "dist"
 
 [build.environment]

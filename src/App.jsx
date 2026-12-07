@@ -12,6 +12,8 @@ import Suscripcion, { SuscripcionListo, SuscripcionGestion } from './views/publi
 
 export default function App() {
   return (
+    <>
+    {import.meta.env.VITE_DEMO === '1' && <div className="demo-aviso" role="note">Versión de demostración · datos de ejemplo · los cambios no se guardan</div>}
     <Routes>
       <Route path="/admin/*" element={<AdminApp />} />
       <Route element={<PublicLayout />}>
@@ -28,5 +30,6 @@ export default function App() {
         <Route path="*" element={<Home />} />
       </Route>
     </Routes>
+    </>
   );
 }

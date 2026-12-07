@@ -604,3 +604,7 @@ body.flori-hablando .wa-flotante { opacity: 0; transform: translateY(12px); poin
 .equipo-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .equipo-link::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; padding: 5px 10px; border-radius: 8px; background: var(--ink); color: #fff; font: 500 .75rem/1.2 var(--sans); white-space: nowrap; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .15s, transform .15s; }
 .equipo-link:hover::after, .equipo-link:focus-visible::after { opacity: 1; transform: translateY(0); }
+
+/* Aviso de la versión de demostración (solo con VITE_DEMO=1) */
+.demo-aviso { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 9999; padding: 6px 14px; border-radius: 99px; background: rgba(30,75,70,.88); color: #fff; font: 500 .74rem/1.3 var(--sans); box-shadow: var(--shadow); pointer-events: none; white-space: nowrap; }
+@media (max-width: 760px) { .demo-aviso { bottom: 124px; font-size: .68rem; } }

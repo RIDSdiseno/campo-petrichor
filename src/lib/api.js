@@ -1,5 +1,9 @@
 // Cliente de la API: cookie de sesión HttpOnly + header anti-CSRF en cada petición.
+// Con VITE_DEMO=1 (versión de demostración para Netlify sin backend) responde con datos de ejemplo.
+const DEMO = import.meta.env.VITE_DEMO === '1';
+
 export async function api(path, { method = 'GET', body } = {}) {
+  if (DEMO) return (await import('../demo/mock.js')).demoApi(path, { method, body });
   const res = await fetch('/api' + path, {
     method,
     credentials: 'same-origin',
@@ -18,6 +22,7 @@ export async function api(path, { method = 'GET', body } = {}) {
 }
 
 export async function download(path, filename) {
+  if (DEMO) return (await import('../demo/mock.js')).demoDownload(path, filename);
   const res = await fetch('/api' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
   if (!res.ok) throw new Error('No se pudo descargar.');
   const blob = await res.blob();
