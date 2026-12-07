@@ -1,0 +1,10 @@
+{
+  "name": "Campo Petrichor",
+  "short_name": "Petrichor",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F1",
+  "theme_color": "#007F82",
+  "icons": [{ "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
