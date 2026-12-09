@@ -247,3 +247,17 @@ h3 { font-size: 1.15rem; margin-top: 20px; }
 .prop-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.2rem 0 1rem; }
 .prop-chips button { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: .35rem .8rem; font: inherit; font-size: .8rem; color: var(--ink-2); cursor: pointer; }
 .prop-chips button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+/* Bitácora */
+.bit-mes { margin-bottom: 1.4rem; }
+.bit-mes h2 { font-size: 1rem; font-weight: 600; margin: 0 0 .6rem; }
+.bit-lista { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
+.bit-item { padding: .9rem 1.1rem; border-bottom: 1px solid var(--line); }
+.bit-item:last-child { border-bottom: 0; }
+.bit-cab { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .7rem; }
+.bit-cab strong { font-size: .88rem; font-weight: 600; }
+.bit-cab strong::first-letter { text-transform: uppercase; }
+.bit-acc { margin-left: auto; }
+.bit-texto { margin: .4rem 0 0; white-space: pre-line; color: var(--ink-2); font-size: .92rem; line-height: 1.5; }
+.bit-error { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.bit-error input { max-width: 170px; }

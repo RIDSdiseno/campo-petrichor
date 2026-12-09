@@ -15,6 +15,7 @@ import TiendaAdmin from './TiendaAdmin.jsx';
 import Inventario from './Inventario.jsx';
 import Finanzas from './Finanzas.jsx';
 import Privacidad from './Privacidad.jsx';
+import Bitacora from './Bitacora.jsx';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -32,6 +33,7 @@ const I = {
   inventario: 'M3 8l9-5 9 5v8l-9 5-9-5V8Zm0 0l9 5 9-5M12 13v8',
   finanzas: 'M3 7h18v10H3V7Zm9 2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 10h.01M18 14h.01',
   privacidad: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3Zm-3 9l2 2 4-4',
+  bitacora: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18M11 8h4M11 12h4',
 };
 export const Icon = ({ d, size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
@@ -75,6 +77,7 @@ export default function AdminApp() {
     ['/admin/tienda', 'Tienda', I.tienda],
     gestion && ['/admin/inventario', 'Inventario', I.inventario],
     gestion && ['/admin/finanzas', 'Finanzas', I.finanzas],
+    ['/admin/bitacora', 'Bitácora', I.bitacora],
     isAdmin && !user.sinSii && ['/admin/sii', 'SII', I.sii],
     ['/admin/solicitudes', 'Solicitudes', I.solicitudes],
     isAdmin && ['/admin/usuarios', 'Usuarios', I.usuarios],
@@ -113,6 +116,7 @@ export default function AdminApp() {
               <Route path="tienda" element={<TiendaAdmin />} />
               {gestion && <Route path="inventario" element={<Inventario />} />}
               {gestion && <Route path="finanzas" element={<Finanzas />} />}
+              <Route path="bitacora" element={<Bitacora />} />
               {isAdmin && <Route path="privacidad" element={<Privacidad />} />}
               <Route path="solicitudes" element={<Solicitudes />} />
               {isAdmin && <Route path="usuarios" element={<Usuarios />} />}
