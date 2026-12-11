@@ -58,6 +58,8 @@ export async function demoApi(ruta, { method = 'GET', body } = {}) {
   if (parecida) return copia(F[parecida]);
   if (base.startsWith('/sii/cuadratura')) return copia(F[Object.keys(F).find((k) => k.startsWith('/sii/cuadratura'))]);
   if (base.startsWith('/finanzas/banco')) return { movimientos: [], conteo: {}, motivos: {} };
+  if (base === '/finanzas/cobranza/auto') return { activo: false, hora: 9, diasAntes: 3, escalones: [1, 7, 15, 30], copia: '', canal: 'whatsapp', correoActivo: false, remitente: '' };
+  if (base === '/facturacion/emisor') return { razonSocial: 'Campo Petrichor', rut: '', giro: 'Agrícola', direccion: '', comuna: 'Paine', telefono: '', correo: '' };
   if (base.startsWith('/finanzas/gestiones') || base.startsWith('/finanzas/documentos')) return [];
   if (base.startsWith('/public/tienda/giftcard/')) error(404, 'Gift card no encontrada (demostración).');
   return [];

@@ -8,6 +8,10 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Proxy firmado hacia el backend (activo solo si se define API_SIGNATURE_TOKEN; ver README).
+[[plugins]]
+  package = "./netlify/plugins/proxy-firmado"
+
 # Cabeceras de seguridad (las mismas que ponía el servidor con helmet).
 [[headers]]
   for = "/*"

@@ -56,3 +56,13 @@ export function calcMontos(docTipo, { neto = 0, exento = 0, total = 0 }) {
 }
 
 export const ROLES = { admin: 'Administrador', contador: 'Contador', vendedor: 'Ventas' };
+
+// WhatsApp: número internacional sin + (celulares chilenos de 9 dígitos → 569XXXXXXXX) y enlace con el mensaje listo.
+export function waNumero(tel) {
+  const d = String(tel || '').replace(/\D/g, '').slice(0, 15);
+  if (/^569\d{8}$/.test(d)) return d;
+  if (/^9\d{8}$/.test(d)) return '56' + d;
+  if (/^\d{8}$/.test(d)) return '569' + d;
+  return d.length >= 10 ? d : '';
+}
+export const waLink = (tel, texto = '') => `https://wa.me/${waNumero(tel)}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;

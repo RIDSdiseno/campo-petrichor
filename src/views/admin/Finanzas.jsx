@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from './AdminApp.jsx';
 import { Table, Modal, Field } from '../../components/ui.jsx';
-import { clp, fecha, fechaHora, hoy, MESES, DOC_CORTO } from '../../lib/format.js';
+import { clp, fecha, fechaHora, hoy, MESES, DOC_CORTO, waNumero, waLink } from '../../lib/format.js';
 import ResumenFinanciero from './ResumenFinanciero.jsx';
 
 const TRAMOS = [['alDia', 'Al día'], ['d1_30', '1 a 30 días'], ['d31_60', '31 a 60'], ['d61_90', '61 a 90'], ['d90', 'Más de 90']];
@@ -92,12 +92,20 @@ function FichaTercero({ t, tipo, onClose }) {
   const [docs, setDocs] = useState([]);
   const [gest, setGest] = useState([]);
   const [msg, setMsg] = useState(null);
-  const [c, setC] = useState({ nombre: t.contacto.nombre || t.nombre, telefono: t.contacto.telefono, correo: t.contacto.correo, plazo: t.contacto.plazo ?? '' });
+  const [c, setC] = useState({ nombre: t.contacto.nombre || t.nombre, telefono: t.contacto.telefono, correo: t.contacto.correo, plazo: t.contacto.plazo ?? '', noRecordar: !!t.contacto.noRecordar });
+  const [smtp, setSmtp] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [envios, setEnvios] = useState([]);
   const [g, setG] = useState({ canal: 'whatsapp', nota: '', compromiso: '' });
   const [abono, setAbono] = useState(null);
   const cargar = useCallback(() => {
     call(`/finanzas/documentos?tipo=${tipo}&estado=todos&rutKey=${encodeURIComponent(t.rutKey)}`).then(setDocs).catch((e) => notify(e.message, 'error'));
-    if (tipo === 'venta') { call(`/finanzas/gestiones?rutKey=${encodeURIComponent(t.rutKey)}`).then(setGest).catch(() => {}); call(`/finanzas/cobranza/mensaje?rutKey=${encodeURIComponent(t.rutKey)}`).then(setMsg).catch(() => {}); }
+    if (tipo === 'venta') {
+      call(`/finanzas/gestiones?rutKey=${encodeURIComponent(t.rutKey)}`).then(setGest).catch(() => {});
+      call(`/finanzas/cobranza/mensaje?rutKey=${encodeURIComponent(t.rutKey)}`).then(setMsg).catch(() => {});
+      call('/finanzas/cobranza/auto').then((x) => setSmtp(x.correoActivo)).catch(() => {});
+      call(`/finanzas/cobranza/envios?rutKey=${encodeURIComponent(t.rutKey)}`).then(setEnvios).catch(() => {});
+    }
   }, [call, notify, t.rutKey, tipo]);
   useEffect(() => { cargar(); }, [cargar]);
   async function guardarContacto() {
@@ -106,7 +114,12 @@ function FichaTercero({ t, tipo, onClose }) {
   async function gestion(canal) {
     try { await call('/finanzas/gestiones', { method: 'POST', body: { rutKey: t.rutKey, ...g, canal: canal || g.canal } }); setG({ canal: 'whatsapp', nota: '', compromiso: '' }); notify('Gestión registrada.'); cargar(); } catch (x) { notify(x.message, 'error'); }
   }
-  const tel = (c.telefono || '').replace(/\D/g, '');
+  async function enviarCorreo() {
+    setEnviando(true);
+    try { await call('/finanzas/cobranza/enviar', { method: 'POST', body: { rutKey: t.rutKey } }); notify(`Estado de cuenta enviado a ${c.correo}.`); cargar(); } catch (x) { notify(x.message, 'error'); }
+    setEnviando(false);
+  }
+  const tel = waNumero(c.telefono);
   const pend = docs.filter((x) => x.saldo > 0);
   return (
     <Modal title={t.nombre} wide onClose={onClose}>
@@ -117,6 +130,7 @@ function FichaTercero({ t, tipo, onClose }) {
           <Field label="Teléfono / WhatsApp"><input value={c.telefono} onChange={(e) => setC({ ...c, telefono: e.target.value })} maxLength={20} /></Field>
           <Field label="Correo"><input type="email" value={c.correo} onChange={(e) => setC({ ...c, correo: e.target.value })} maxLength={120} /></Field>
           <Field label="Plazo de pago (días)" hint="Vacío = plazo por defecto"><input type="number" min="0" max="365" value={c.plazo} onChange={(e) => setC({ ...c, plazo: e.target.value })} /></Field>
+          {tipo === 'venta' && <label className="check field-full"><input type="checkbox" checked={c.noRecordar} onChange={(e) => setC({ ...c, noRecordar: e.target.checked })} /><span>No enviarle recordatorios automáticos</span></label>}
           <div className="field-full"><button className="btn btn-ghost btn-sm" onClick={guardarContacto}>Guardar contacto</button></div>
         </div>
       )}
@@ -133,8 +147,10 @@ function FichaTercero({ t, tipo, onClose }) {
           <h3>Cobranza</h3>
           <textarea className="msg-cobro" rows="7" value={msg.texto} readOnly />
           <div className="panel-actions">
-            <a className={'btn btn-primary btn-sm' + (tel ? '' : ' disabled')} href={tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg.texto)}` : undefined} target="_blank" rel="noopener noreferrer" onClick={() => tel && gestion('whatsapp')}>Enviar por WhatsApp</a>
-            <a className={'btn btn-ghost btn-sm' + (c.correo ? '' : ' disabled')} href={c.correo ? `mailto:${c.correo}?subject=${encodeURIComponent(msg.asunto)}&body=${encodeURIComponent(msg.texto)}` : undefined} onClick={() => c.correo && gestion('correo')}>Enviar por correo</a>
+            <a className={'btn btn-primary btn-sm' + (tel ? '' : ' disabled')} href={tel ? waLink(tel, msg.texto) : undefined} target="_blank" rel="noopener noreferrer" onClick={() => tel && gestion('whatsapp')}>Enviar por WhatsApp</a>
+            {smtp
+              ? <button className="btn btn-ghost btn-sm" disabled={!t.contacto.correo || enviando} title={t.contacto.correo ? '' : 'Guarda primero el correo del contacto'} onClick={enviarCorreo}>{enviando ? 'Enviando…' : 'Enviar por correo'}</button>
+              : <a className={'btn btn-ghost btn-sm' + (c.correo ? '' : ' disabled')} href={c.correo ? `mailto:${c.correo}?subject=${encodeURIComponent(msg.asunto)}&body=${encodeURIComponent(msg.texto)}` : undefined} onClick={() => c.correo && gestion('correo')}>Abrir en mi correo</a>}
             <button className="btn btn-ghost btn-sm" onClick={() => navigator.clipboard?.writeText(msg.texto).then(() => notify('Mensaje copiado'))}>Copiar mensaje</button>
           </div>
           {!tel && !c.correo && <p className="note">Agrega teléfono o correo del contacto para enviar el recordatorio.</p>}
@@ -149,6 +165,7 @@ function FichaTercero({ t, tipo, onClose }) {
             <Field label="Nota" full><input value={g.nota} onChange={(e) => setG({ ...g, nota: e.target.value })} maxLength={500} placeholder="Qué se conversó" /></Field>
             <div className="field-full"><button className="btn btn-ghost btn-sm" onClick={() => gestion()}>Registrar gestión</button></div>
           </div>
+          {envios.length > 0 && <p className="small muted">Correos desde el sistema: {envios.slice(0, 5).map((e) => `${fechaHora(e.at)} ${e.ok ? '✓' : '✗ ' + e.error}`).join(' · ')}</p>}
           {gest.map((x) => <p key={x.id} className="small">{fechaHora(x.at)} · {x.canal} · {x.por}{x.compromiso ? ` · compromiso ${fecha(x.compromiso)}` : ''}{x.nota ? ` — ${x.nota}` : ''}</p>)}
         </>
       )}
@@ -310,15 +327,98 @@ function Banco() {
   );
 }
 
+
+const CANAL = { correo: 'Correo', whatsapp: 'WhatsApp' };
+const ETAPA = (e) => (e === 'antes' ? 'Antes de vencer' : e === 'manual' ? 'Manual' : e?.startsWith('v') ? `${e.slice(1)}+ días vencido` : e);
+
+function CobranzaAuto() {
+  const { call, notify, user } = useApp();
+  const [cfgA, setCfgA] = useState(null);
+  const [plan, setPlan] = useState([]);
+  const [envios, setEnvios] = useState([]);
+  const [prueba, setPrueba] = useState('');
+  const [busy, setBusy] = useState(false);
+  const admin = user.role === 'admin';
+  const cargar = useCallback(() => {
+    call('/finanzas/cobranza/auto').then((x) => setCfgA({ ...x, escalonesTxt: x.escalones.join(', ') })).catch((e) => notify(e.message, 'error'));
+    call('/finanzas/cobranza/auto/plan').then(setPlan).catch(() => {});
+    call('/finanzas/cobranza/envios').then(setEnvios).catch(() => {});
+  }, [call, notify]);
+  useEffect(() => { cargar(); }, [cargar]);
+  if (!cfgA) return <p className="muted">Cargando…</p>;
+  async function guardar(e) {
+    e.preventDefault();
+    const escalones = cfgA.escalonesTxt.split(/[,\s]+/).map(Number).filter((n) => n > 0);
+    try { await call('/finanzas/cobranza/auto', { method: 'PUT', body: { canal: cfgA.canal, activo: cfgA.activo, hora: Number(cfgA.hora), diasAntes: Number(cfgA.diasAntes), escalones, copia: cfgA.copia || '' } }); notify('Configuración guardada.'); cargar(); } catch (x) { notify(x.message, 'error'); }
+  }
+  async function ejecutar() {
+    if (!window.confirm('¿Enviar ahora los recordatorios que corresponden hoy?')) return;
+    setBusy(true);
+    try { const r = await call('/finanzas/cobranza/auto/ejecutar', { method: 'POST', body: {} }); notify(`${r.enviados} correos enviados, ${r.omitidos} omitidos${r.errores ? `, ${r.errores} con error` : ''}${r.porWhatsapp ? `. ${r.porWhatsapp} quedan para WhatsApp` : ''}.`, r.errores ? 'error' : 'ok'); cargar(); } catch (x) { notify(x.message, 'error'); }
+    setBusy(false);
+  }
+  async function probar(e) {
+    e.preventDefault();
+    try { await call('/finanzas/cobranza/correo-prueba', { method: 'POST', body: { para: prueba } }); notify(`Correo de prueba enviado a ${prueba}.`); } catch (x) { notify(x.message, 'error'); }
+  }
+  const aEnviar = plan.filter((p) => !p.omitir);
+  const porCorreo = aEnviar.filter((p) => p.canal === 'correo');
+  const porWa = aEnviar.filter((p) => p.canal === 'whatsapp');
+  const registrarWa = (p) => call('/finanzas/cobranza/whatsapp', { method: 'POST', body: { rutKey: p.rutKey } }).then(() => setTimeout(cargar, 400)).catch((x) => notify(x.message, 'error'));
+  return (
+    <>
+      {!cfgA.correoActivo && cfgA.canal === 'correo' && <p className="note">El servidor aún no tiene correo configurado. Define en Railway las variables <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> y <code>SMTP_FROM</code> (por ejemplo, las de Google Workspace, Microsoft 365 o Brevo). Mientras tanto, la ficha de cada cliente abre el mensaje en tu propio correo o en WhatsApp.</p>}
+      <form className="panel form-grid compact" onSubmit={guardar}>
+        <div className="panel-head field-full"><h2>Recordatorios de cobranza</h2>{cfgA.correoActivo && <span className="small muted">Remitente: {cfgA.remitente}</span>}</div>
+        <Field label="Canal principal"><select value={cfgA.canal} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, canal: e.target.value })}><option value="whatsapp">WhatsApp (correo solo a quien no tiene teléfono)</option><option value="correo">Correo (WhatsApp solo a quien no tiene correo)</option></select></Field>
+        <label className="check field-full"><input type="checkbox" checked={cfgA.activo} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, activo: e.target.checked })} /><span>Enviar automáticamente los recordatorios que van por correo, todos los días{cfgA.correoActivo ? '' : ' (requiere configurar el correo en el servidor)'}</span></label>
+        <Field label="Hora de envío (Chile)"><select value={cfgA.hora} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, hora: e.target.value })}>{Array.from({ length: 16 }, (_, i) => i + 6).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></Field>
+        <Field label="Avisar antes de vencer (días)" hint="0 = no avisar antes"><input type="number" min="0" max="30" value={cfgA.diasAntes} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, diasAntes: e.target.value })} /></Field>
+        <Field label="Recordar a los días de vencido" hint="Separados por coma"><input value={cfgA.escalonesTxt} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, escalonesTxt: e.target.value })} maxLength={40} /></Field>
+        <Field label="Copia a (opcional)"><input type="email" value={cfgA.copia || ''} disabled={!admin} onChange={(e) => setCfgA({ ...cfgA, copia: e.target.value })} maxLength={120} placeholder="cobranza@…" /></Field>
+        <p className="small muted field-full">Cada cliente recibe como máximo un recordatorio al día con todos sus documentos pendientes y los datos para transferir. Los de WhatsApp aparecen abajo con el mensaje listo: se abren en el WhatsApp del campo y solo hay que apretar enviar. No se envía a quien no tiene teléfono ni correo, a quien marcaste «no enviar recordatorios» ni a quien tiene un compromiso de pago vigente (registrado en Gestiones).{cfgA.ultimaEjecucion ? ` Última ejecución: ${fechaHora(cfgA.ultimaEjecucion.at)} (${cfgA.ultimaEjecucion.por}): ${cfgA.ultimaEjecucion.enviados} enviados, ${cfgA.ultimaEjecucion.omitidos} omitidos, ${cfgA.ultimaEjecucion.errores} con error.` : ''}</p>
+        {admin && <div className="field-full row-actions"><button className="btn btn-primary btn-sm">Guardar</button></div>}
+      </form>
+      <section className="panel">
+        <div className="panel-head"><h2>Para enviar hoy ({aEnviar.length})</h2>{admin && cfgA.correoActivo && porCorreo.length > 0 && <button className="btn btn-primary btn-sm" disabled={busy} onClick={ejecutar}>{busy ? 'Enviando…' : `Enviar ${porCorreo.length} por correo`}</button>}</div>
+        {porWa.length > 0 && <p className="small muted">{porWa.length} por WhatsApp: usa el botón de cada cliente.</p>}
+        <Table rowKey={(p) => p.rutKey} rows={plan} empty="Hoy no corresponde enviar recordatorios." columns={[
+          { key: 'n', label: 'Cliente', render: (p) => <><strong>{p.nombre}</strong><small className="muted block">{p.canal === 'whatsapp' ? `+${p.telefono}` : p.correo || 'Sin contacto'}</small></> },
+          { key: 'e', label: 'Etapa', render: (p) => ETAPA(p.etapa) },
+          { key: 'd', label: 'Documentos', render: (p) => <span className="small">{p.docs.map((d) => `${d.folio || 's/n'} (${clp(d.saldo)})`).join(', ')}</span> },
+          { key: 'o', label: '', render: (p) => (p.omitir ? <span className="pill pill-mute">{p.omitir}</span> : p.canal === 'whatsapp' ? <a className="btn btn-primary btn-sm" href={waLink(p.telefono, p.texto)} target="_blank" rel="noopener noreferrer" onClick={() => registrarWa(p)}>Enviar por WhatsApp</a> : <span className="pill pill-ok">{cfgA.correoActivo ? 'Correo' : 'Correo (sin configurar)'}</span>) },
+        ]} />
+      </section>
+      <section className="panel">
+        <h2>Historial de recordatorios</h2>
+        <Table rows={envios.slice(0, 100)} empty="Aún no se han enviado recordatorios." columns={[
+          { key: 'f', label: 'Fecha', render: (e) => fechaHora(e.at) },
+          { key: 'c', label: 'Para', render: (e) => <span className="small">{CANAL[e.canal || 'correo']} · {e.canal === 'whatsapp' && e.correo ? `+${e.correo}` : e.correo}</span> },
+          { key: 'e', label: 'Etapa', render: (e) => <span className="small">{ETAPA(e.etapa)} · {e.por}</span> },
+          { key: 't', label: 'Total', className: 'num', render: (e) => clp(e.total) },
+          { key: 'r', label: 'Resultado', render: (e) => (e.ok ? <span className="pill pill-ok">{e.canal === 'whatsapp' ? 'Abierto en WhatsApp' : 'Enviado'}</span> : <span className="pill pill-alerta" title={e.error}>Error</span>) },
+        ]} />
+      </section>
+      {admin && cfgA.correoActivo && (
+        <form className="import-form" onSubmit={probar}>
+          <input type="email" value={prueba} onChange={(e) => setPrueba(e.target.value)} placeholder="tu@correo.cl" aria-label="Correo de prueba" required maxLength={120} />
+          <button className="btn btn-ghost btn-sm">Enviar correo de prueba</button>
+        </form>
+      )}
+    </>
+  );
+}
+
 export default function Finanzas() {
   const [tab, setTab] = useState('tablero');
   return (
     <div className="page">
       <header className="page-head"><div><p className="eyebrow">Lo que entra y lo que sale</p><h1>Finanzas y cobranza</h1></div></header>
-      <div className="tabs" role="tablist">{[['tablero', 'Resumen financiero'], ['resumen', 'Flujo de caja'], ['cobrar', 'Por cobrar'], ['pagar', 'Por pagar'], ['banco', 'Banco']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs" role="tablist">{[['tablero', 'Resumen financiero'], ['resumen', 'Flujo de caja'], ['cobrar', 'Por cobrar'], ['auto', 'Cobranza automática'], ['pagar', 'Por pagar'], ['banco', 'Banco']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'tablero' && <ResumenFinanciero />}
       {tab === 'resumen' && <Resumen ir={setTab} />}
       {tab === 'cobrar' && <Terceros key="v" tipo="venta" />}
+      {tab === 'auto' && <CobranzaAuto />}
       {tab === 'pagar' && <Terceros key="c" tipo="compra" />}
       {tab === 'banco' && <Banco />}
       <p className="note">Módulos adaptados de la intranet de RIDS (cuentas por cobrar, cobranza y conciliación bancaria). Los datos de contacto y la cartola son datos personales: solo los ven perfiles Administrador y Contador, y cada consulta queda en la auditoría.</p>

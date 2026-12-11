@@ -28,7 +28,7 @@ export default function Privacidad() {
     setConf(false);
     try { const r = await call('/admin/privacidad/suprimir', { method: 'POST', body: { q, confirmar: true } }); notify(`Supresión realizada: ${r.solicitudesEliminadas} solicitudes, ${r.contactosEliminados} contactos, ${r.gestionesEliminadas} gestiones, ${r.pedidosAnonimizados} pedidos anonimizados${r.suscripcionesActivas ? `. Ojo: ${r.suscripcionesActivas} suscripción(es) vigente(s): cancélalas antes en Tienda → Suscripciones` : ''}.`); buscar(); } catch (x) { notify(x.message, 'error'); }
   }
-  const N = { solicitudes: 'Solicitudes del sitio', pedidos: 'Pedidos', contactosCobranza: 'Contactos de cobranza', gestiones: 'Gestiones de cobranza', derechos: 'Solicitudes de derechos', ventas: 'Documentos tributarios', suscripciones: 'Suscripciones' };
+  const N = { solicitudes: 'Solicitudes del sitio', pedidos: 'Pedidos', contactosCobranza: 'Contactos de cobranza', gestiones: 'Gestiones de cobranza', derechos: 'Solicitudes de derechos', ventas: 'Documentos tributarios', suscripciones: 'Suscripciones', clientesFacturacion: 'Clientes de facturación', correosCobranza: 'Correos de cobranza', documentosFacturacion: 'Facturas y boletas' };
   return (
     <div className="page">
       <header className="page-head"><div><p className="eyebrow">Ley 19.628 modificada por Ley 21.719</p><h1>Datos personales</h1></div></header>

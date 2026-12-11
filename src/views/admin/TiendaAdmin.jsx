@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from './AdminApp.jsx';
 import { Table, Modal, Field } from '../../components/ui.jsx';
 import Suscripciones from './Suscripciones.jsx';
-import { clp, fecha, fechaHora } from '../../lib/format.js';
+import { clp, fecha, fechaHora, waLink } from '../../lib/format.js';
 
 const ESTADOS = [['pendiente', 'Pendiente de pago'], ['pagado', 'Pagado'], ['despachado', 'Despachado'], ['entregado', 'Entregado'], ['cancelado', 'Cancelado']];
 const EST = Object.fromEntries(ESTADOS);
@@ -77,7 +77,7 @@ function Pedidos() {
       </div>
       <Table rows={lista} empty="No hay pedidos en esta vista." columns={[
         { key: 'n', label: 'Pedido', render: (o) => <><button className="link-btn" onClick={() => setVer(o)}>{o.numero}</button><small className="muted block">{fechaHora(o.createdAt)}</small></> },
-        { key: 'c', label: 'Cliente', render: (o) => <><strong>{o.cliente.nombre}</strong><small className="block"><a href={`https://wa.me/${o.cliente.telefono.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{o.cliente.telefono}</a></small></> },
+        { key: 'c', label: 'Cliente', render: (o) => <><strong>{o.cliente.nombre}</strong><small className="block"><a href={waLink(o.cliente.telefono)} target="_blank" rel="noopener noreferrer">{o.cliente.telefono}</a></small></> },
         { key: 'd', label: 'Entrega', render: (o) => <span className="small">{o.entrega === 'digital' ? 'Digital (gift card)' : `${o.cliente.direccion}, ${o.cliente.comuna}`}{o.fechaEntrega && <small className="muted block">Prefiere {fecha(o.fechaEntrega)}</small>}{o.giftcard && <small className="muted block">Gift card para {o.giftcard.para}</small>}</span> },
         { key: 'p', label: 'Productos', render: (o) => <span className="small">{o.items.map((x) => `${x.qty} × ${x.nombre}`).join(' · ')}</span> },
         { key: 'g', label: 'Pago', render: (o) => <span className="small">{o.pago === 'transferencia' ? 'Transferencia' : 'WhatsApp'}{o.movId && <small className="muted block">Venta registrada</small>}</span> },

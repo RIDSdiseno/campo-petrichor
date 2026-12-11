@@ -261,3 +261,34 @@ h3 { font-size: 1.15rem; margin-top: 20px; }
 .bit-texto { margin: .4rem 0 0; white-space: pre-line; color: var(--ink-2); font-size: .92rem; line-height: 1.5; }
 .bit-error { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .bit-error input { max-width: 170px; }
+
+/* Facturación */
+.fact-items { display: grid; gap: 8px; }
+.fact-item { display: grid; grid-template-columns: minmax(160px, 1fr) 70px 110px 64px 78px 96px 32px; gap: 8px; align-items: center; }
+.fact-item .num { text-align: right; }
+.fact-totales { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; max-width: 320px; margin-left: auto; font-size: .9rem; }
+.fact-totales strong { text-align: right; }
+.fact-totales .fact-total { font-size: 1.05rem; border-top: 1px solid var(--line); padding-top: 6px; }
+.fact-accion { margin-top: 16px; }
+.fact-accion ol { padding-left: 18px; }
+@media (max-width: 760px) {
+  .fact-item { grid-template-columns: 1fr 1fr 1fr; }
+  .fact-item input:first-child { grid-column: 1 / -1; }
+}
+.doc-impreso { border: 1px solid var(--line); border-radius: 10px; padding: 20px; background: #fff; color: #222; font-size: .88rem; }
+.doc-impreso header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.doc-caja { border: 2px solid #b3261e; color: #b3261e; padding: 10px 16px; text-align: center; min-width: 200px; display: grid; gap: 4px; }
+.doc-impreso dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 0 0 16px; }
+.doc-impreso dt { font-weight: 600; }
+.doc-impreso dd { margin: 0; }
+.doc-impreso table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.doc-impreso th, .doc-impreso td { border-bottom: 1px solid #e5e0d8; padding: 6px; text-align: left; }
+.doc-impreso .num { text-align: right; }
+.doc-anulada { color: #b3261e; font-weight: 700; margin-top: 12px; }
+.doc-pie { color: #777; font-size: .75rem; margin-top: 16px; }
+.print-area { display: none; }
+@media print {
+  body.imprimiendo-doc > *:not(.print-area) { display: none !important; }
+  body.imprimiendo-doc .print-area { display: block; }
+  .print-area .doc-impreso { border: 0; padding: 0; }
+}

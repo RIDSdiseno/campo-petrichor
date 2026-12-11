@@ -20,6 +20,12 @@ if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(backend)) {
   console.error(`✘ BACKEND_URL debe ser una dirección https sin ruta final, por ejemplo https://algo.up.railway.app (llegó: ${backend})`);
   process.exit(1);
 }
+// Con API_SIGNATURE_TOKEN las reglas las declara el plugin netlify/plugins/proxy-firmado (proxy firmado):
+// aquí no se escribe _redirects, porque sus reglas se evaluarían antes y sin firma.
+if (process.env.API_SIGNATURE_TOKEN) {
+  console.log('API_SIGNATURE_TOKEN definido: el proxy firmado lo declara el plugin proxy-firmado (sin _redirects).');
+  process.exit(0);
+}
 const reglas = [
   `/api/*   ${backend}/api/:splat   200!`,
   `/pago/*  ${backend}/pago/:splat  200!`,

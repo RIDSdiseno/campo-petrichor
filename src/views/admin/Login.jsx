@@ -9,7 +9,7 @@ export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(null);
   const [cuenta, setCuenta] = useState('');
-  useEffect(() => { api('/auth/demo').then((d) => { if (d.activo) { setDemo(d); setCuenta('admin'); } }).catch(() => {}); }, []);
+  useEffect(() => { api('/auth/demo').then((d) => { if (d.activo) { setDemo(d); setCuenta('demo'); } }).catch(() => {}); }, []);
   async function login(body) {
     setErr(''); setBusy(true);
     try { const d = await api('/auth/login', { method: 'POST', body }); onLogin(d.user); }
@@ -33,7 +33,6 @@ export default function Login({ onLogin }) {
           <label className="field demo-sel"><span className="field-label">Cuenta para pruebas</span>
             <select value={cuenta} onChange={(e) => elegir(e.target.value)}>
               <option value="">Escribir usuario y clave</option>
-              <option value="admin">Administrador (admin)</option>
               <option value="demo">Prueba (demo)</option>
             </select>
           </label>
@@ -46,9 +45,9 @@ export default function Login({ onLogin }) {
           <input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="current-password" required />
         </label>
         </>}
-        {cuenta && <p className="demo-nota">Ingresarás como <strong>{cuenta === 'admin' ? 'Administrador' : 'Prueba'}</strong> sin escribir la clave</p>}
+        {cuenta && <p className="demo-nota">Ingresarás como <strong>Prueba (perfil administrador)</strong> sin escribir la clave</p>}
         {err && <p className="form-msg error" role="alert">{err}</p>}
-        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Ingresando…' : cuenta ? `Ingresar como ${cuenta === 'admin' ? 'admin' : 'prueba'}` : 'Ingresar'}</button>
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Ingresando…' : cuenta ? 'Ingresar como prueba' : 'Ingresar'}</button>
         <Link to="/" className="muted small">Volver al sitio</Link>
       </form>
       <a className="login-credit" href="https://rids.cl" target="_blank" rel="noopener" aria-label="Sistema creado por RIDS"><span>Sistema creado por</span><img src="/rids-blanco.webp" alt="RIDS" width="344" height="120" /></a>
