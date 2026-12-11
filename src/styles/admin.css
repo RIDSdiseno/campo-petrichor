@@ -298,3 +298,4 @@ h3 { font-size: 1.15rem; margin-top: 20px; }
 .iva-panel .panel-head { align-items: flex-start; gap: 1rem; }
 .iva-panel .panel-head select { width: auto; min-width: 11rem; }
 .iva-panel .kpis { margin: 1rem 0; }
+.iva-panel > .link-btn { display: inline-block; margin-bottom: .6rem; }

@@ -35,6 +35,7 @@ function Barras({ datos, series, alto = 220 }) {
 // IVA del mes (como el F29): débito (ventas) − crédito (compras) = IVA neto; el remanente de meses anteriores se descuenta.
 function PanelIva({ iva }) {
   const [sel, setSel] = useState(iva.actual.mes);
+  const [historial, setHistorial] = useState(false);
   const m = iva.meses.find((x) => x.mes === sel) || iva.actual;
   const mesLargo = (ym) => `${MESES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
   return (
@@ -54,14 +55,15 @@ function PanelIva({ iva }) {
         <div className={'kpi ' + (m.ivaNeto > 0 ? 'kpi-sun' : 'kpi-ok')}><span>IVA neto</span><strong>{clp(m.ivaNeto)}</strong><small>{m.ivaNeto < 0 ? 'Más crédito que débito' : 'Débito − crédito'}</small></div>
         <div className={'kpi ' + (m.porPagar > 0 ? 'kpi-accent' : 'kpi-ok')}><span>IVA por pagar</span><strong>{clp(m.porPagar)}</strong><small>{m.remanenteAnterior > 0 ? `Usa ${clp(Math.min(m.remanenteAnterior, Math.max(m.ivaNeto, 0)))} de remanente · ` : ''}{m.remanente > 0 ? `Remanente para el mes siguiente ${clp(m.remanente)}` : 'Se declara y paga en el F29 del mes siguiente'}</small></div>
       </div>
-      <Table rows={[...iva.meses].reverse()} columns={[
+      <button type="button" className="link-btn small" aria-expanded={historial} onClick={() => setHistorial(!historial)}>{historial ? 'Ocultar historial' : 'Ver los últimos 12 meses'}</button>
+      {historial && <Table rows={[...iva.meses].reverse()} columns={[
         { key: 'm', label: 'Mes', render: (x) => <button className="link-btn" onClick={() => setSel(x.mes)}>{x.mes === sel ? <strong>{mesLargo(x.mes)}</strong> : mesLargo(x.mes)}</button> },
         { key: 'd', label: 'Débito', className: 'num', render: (x) => clp(x.debito) },
         { key: 'c', label: 'Crédito', className: 'num', render: (x) => clp(x.credito) },
         { key: 'n', label: 'IVA neto', className: 'num', render: (x) => <span className={x.ivaNeto < 0 ? 'txt-ok' : ''}>{clp(x.ivaNeto)}</span> },
         { key: 'r', label: 'Remanente anterior', className: 'num', render: (x) => (x.remanenteAnterior ? clp(x.remanenteAnterior) : '—') },
         { key: 'p', label: 'Por pagar', className: 'num', render: (x) => <strong>{clp(x.porPagar)}</strong> },
-      ]} />
+      ]} />}
     </section>
   );
 }
