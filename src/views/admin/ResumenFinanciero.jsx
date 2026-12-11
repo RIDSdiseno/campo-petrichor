@@ -1,5 +1,5 @@
 // Resumen financiero (inspirado en el tablero de la intranet RIDS): tarjetas, antigüedad de la deuda,
-// documentos por mes de emisión (pagado / por vencer / vencido), proyección y documentos abiertos.
+// documentos por mes de emisión (pagado / por vencer / vencido), proyección, documentos abiertos e IVA del mes.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from './AdminApp.jsx';
 import { Table } from '../../components/ui.jsx';
@@ -29,6 +29,40 @@ function Barras({ datos, series, alto = 220 }) {
         );
       })}
     </svg>
+  );
+}
+
+// IVA del mes (como el F29): débito (ventas) − crédito (compras) = IVA neto; el remanente de meses anteriores se descuenta.
+function PanelIva({ iva }) {
+  const [sel, setSel] = useState(iva.actual.mes);
+  const m = iva.meses.find((x) => x.mes === sel) || iva.actual;
+  const mesLargo = (ym) => `${MESES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  return (
+    <section className="panel iva-panel">
+      <div className="panel-head">
+        <div>
+          <h2>IVA del mes</h2>
+          <p className="small muted">Débito fiscal (IVA de tus ventas) menos crédito fiscal (IVA de tus compras), con notas de crédito restadas. Referencial: el monto oficial es el del F29.</p>
+        </div>
+        <select value={sel} onChange={(e) => setSel(e.target.value)} aria-label="Mes del IVA">
+          {[...iva.meses].reverse().map((x) => <option key={x.mes} value={x.mes}>{mesLargo(x.mes)}</option>)}
+        </select>
+      </div>
+      <div className="kpis">
+        <div className="kpi"><span>IVA débito (ventas)</span><strong>{clp(m.debito)}</strong><small>Neto afecto vendido {clp(m.netoVentas)}</small></div>
+        <div className="kpi"><span>IVA crédito (compras)</span><strong>{clp(m.credito)}</strong><small>Neto afecto comprado {clp(m.netoCompras)}</small></div>
+        <div className={'kpi ' + (m.ivaNeto > 0 ? 'kpi-sun' : 'kpi-ok')}><span>IVA neto</span><strong>{clp(m.ivaNeto)}</strong><small>{m.ivaNeto < 0 ? 'Más crédito que débito' : 'Débito − crédito'}</small></div>
+        <div className={'kpi ' + (m.porPagar > 0 ? 'kpi-accent' : 'kpi-ok')}><span>IVA por pagar</span><strong>{clp(m.porPagar)}</strong><small>{m.remanenteAnterior > 0 ? `Usa ${clp(Math.min(m.remanenteAnterior, Math.max(m.ivaNeto, 0)))} de remanente · ` : ''}{m.remanente > 0 ? `Remanente para el mes siguiente ${clp(m.remanente)}` : 'Se declara y paga en el F29 del mes siguiente'}</small></div>
+      </div>
+      <Table rows={[...iva.meses].reverse()} columns={[
+        { key: 'm', label: 'Mes', render: (x) => <button className="link-btn" onClick={() => setSel(x.mes)}>{x.mes === sel ? <strong>{mesLargo(x.mes)}</strong> : mesLargo(x.mes)}</button> },
+        { key: 'd', label: 'Débito', className: 'num', render: (x) => clp(x.debito) },
+        { key: 'c', label: 'Crédito', className: 'num', render: (x) => clp(x.credito) },
+        { key: 'n', label: 'IVA neto', className: 'num', render: (x) => <span className={x.ivaNeto < 0 ? 'txt-ok' : ''}>{clp(x.ivaNeto)}</span> },
+        { key: 'r', label: 'Remanente anterior', className: 'num', render: (x) => (x.remanenteAnterior ? clp(x.remanenteAnterior) : '—') },
+        { key: 'p', label: 'Por pagar', className: 'num', render: (x) => <strong>{clp(x.porPagar)}</strong> },
+      ]} />
+    </section>
   );
 }
 
@@ -86,6 +120,8 @@ export default function ResumenFinanciero() {
         <div className="kpi kpi-alerta"><span>Vencido</span><strong>{clp(k.vencido)}</strong><small>{k.vencidoDocs} documentos</small></div>
         <div className="kpi kpi-accent"><span>Total {v ? 'por cobrar' : 'por pagar'}</span><strong>{clp(k.total)}</strong><small>{k.totalDocs} documentos abiertos</small></div>
       </div>
+
+      {d.iva && <PanelIva iva={d.iva} />}
 
       <div className="grid-2 tab-grid">
         <section className="panel">

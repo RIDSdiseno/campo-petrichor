@@ -292,3 +292,9 @@ h3 { font-size: 1.15rem; margin-top: 20px; }
   body.imprimiendo-doc .print-area { display: block; }
   .print-area .doc-impreso { border: 0; padding: 0; }
 }
+
+/* IVA del mes (Resumen financiero) */
+.iva-panel { margin-bottom: 1.4rem; }
+.iva-panel .panel-head { align-items: flex-start; gap: 1rem; }
+.iva-panel .panel-head select { width: auto; min-width: 11rem; }
+.iva-panel .kpis { margin: 1rem 0; }
